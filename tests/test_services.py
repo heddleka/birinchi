@@ -14,6 +14,17 @@ def test_systemd_unit_content():
     assert "ExecStart=" in unit
 
 
+def test_ollama_unit_and_dependency(monkeypatch, tmp_path):
+    binary = tmp_path / "ollama"
+    binary.touch()
+    monkeypatch.setattr(startup, "find_ollama", lambda: binary)
+    ollama_unit = startup.ollama_unit_content()
+    assert "ExecStart=" in ollama_unit and str(binary) in ollama_unit
+    assert "serve" in ollama_unit
+    assert "Restart=always" in ollama_unit
+    assert startup.OLLAMA_SERVICE_NAME in startup.unit_content()
+
+
 def test_startup_status_is_structured():
     result = startup.status()
     assert "platform" in result

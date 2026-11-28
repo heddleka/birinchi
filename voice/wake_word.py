@@ -11,7 +11,7 @@ import threading
 from difflib import SequenceMatcher
 from typing import Callable
 
-from config import Settings
+from config import DEFAULT_WAKE_PHRASE, Settings
 
 from .audio import AudioSource
 from .speech_to_text import SpeechToText
@@ -22,6 +22,17 @@ ALIASES = {
     "birinchy": "birinchi", "birinchiy": "birinchi", "birinci": "birinchi",
     "биринчи": "birinchi", "привет": "hey", "assalomu": "hey",
 }
+
+# Whole-name variants observed from the tiny int8 STT model.  A spoken name is
+# often transcribed with a "buren/chee" splitting, so token-level fuzzy matching
+# alone is too strict.  Only applied to the default phrase; custom phrases keep
+# their own literal meaning.
+WAKE_VARIANTS: tuple[tuple[str, ...], ...] = (
+    ("birinchi",), ("birenchi",), ("burenchi",), ("birinchy",),
+    ("birin", "chi"), ("birin", "chee"),
+    ("biren", "chi"), ("biren", "chee"),
+    ("buren", "chi"), ("buren", "chee"), ("buran", "chee"),
+)
 
 
 def normalize_text(text: str) -> str:
@@ -39,9 +50,27 @@ class WakeDetector:
             settings.sample_rate, settings.mic_sensitivity, settings.silence_timeout
         )
         self.phrase = normalize_text(settings.wake_phrase)
+        self._variants = self._select_variants()
 
     def set_phrase(self, phrase: str) -> None:
         self.phrase = normalize_text(phrase)
+        self._variants = self._select_variants()
+
+    def _select_variants(self) -> tuple[tuple[str, ...], ...]:
+        """Return name variants only when the default wake phrase is in use."""
+        if self.phrase == normalize_text(DEFAULT_WAKE_PHRASE):
+            return WAKE_VARIANTS
+        return ()
+
+    def _contains_variant(self, tokens: list[str]) -> bool:
+        for variant in self._variants:
+            width = len(variant)
+            if width <= len(tokens) and any(
+                tuple(tokens[index:index + width]) == variant
+                for index in range(len(tokens) - width + 1)
+            ):
+                return True
+        return False
 
     def matches(self, transcript: str) -> bool:
         text = normalize_text(transcript)
@@ -53,7 +82,7 @@ class WakeDetector:
             return True
         # Fuzzy path handles imperfect transcriptions ("hey birinchi" -> "hi birinch").
         ratio = SequenceMatcher(None, self.phrase, text).ratio()
-        if ratio >= self.settings.wake_similarity:
+        if ratio >= self.settings.wake_similarity or self._contains_variant(text_tokens):
             return True
         if len(phrase_tokens) > 1:
             key = phrase_tokens[-1]

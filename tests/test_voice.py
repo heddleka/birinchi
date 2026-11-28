@@ -20,6 +20,10 @@ def test_wake_phrase_variants():
     assert detector.matches("Hey Birinchi, open firefox")
     assert detector.matches("hi birinchy")
     assert detector.matches("Хей биринчи")
+    # Real tiny int8 STT output frequently splits the name like this.
+    assert detector.matches("The low ser, Buren Chee is ready")
+    assert detector.matches("hey biren chee")
+    assert detector.matches("birinchi, open firefox")
     assert not detector.matches("please open the browser")
     assert not detector.matches("")
 
@@ -77,3 +81,75 @@ def test_mock_tts():
     tts = MockTextToSpeech()
     assert tts.speak("hello", "en")
     assert tts.spoken == ["hello"]
+
+
+def test_voice_download_writes_model_and_config(tmp_path, monkeypatch):
+    import voice.text_to_speech as tts_module
+
+    class FakeResponse:
+        def __init__(self, chunks):
+            self.chunks = chunks
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def raise_for_status(self):
+            pass
+
+        def iter_content(self, chunk_size):
+            yield from self.chunks
+
+    urls = []
+
+    def fake_get(url, **kwargs):
+        urls.append(url)
+        payload = [b"x" * 2000] if url.endswith(".onnx") else [b'{"sample_rate": 22050}']
+        return FakeResponse(payload)
+
+    monkeypatch.setattr(tts_module.requests, "get", fake_get)
+    result = tts_module.TextToSpeech._download_voice(
+        "test-voice", "https://example.test/model.onnx", tmp_path
+    )
+    assert result == tmp_path / "test-voice.onnx"
+    assert result.stat().st_size == 2000
+    assert (tmp_path / "test-voice.onnx.json").exists()
+    assert len(urls) == 2
+
+
+def test_voice_download_retries_after_network_error(tmp_path, monkeypatch):
+    import requests
+
+    import voice.text_to_speech as tts_module
+
+    attempts = []
+
+    def flaky_get(url, **kwargs):
+        attempts.append(url)
+        if len(attempts) == 1:
+            raise requests.ConnectionError("temporary outage")
+        payload = [b"x" * 2000] if url.endswith(".onnx") else [b'{"sample_rate": 22050}']
+
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def raise_for_status(self):
+                pass
+
+            def iter_content(self, chunk_size):
+                yield from payload
+
+        return Response()
+
+    monkeypatch.setattr(tts_module.requests, "get", flaky_get)
+    result = tts_module.TextToSpeech._download_voice(
+        "retry-voice", "https://example.test/model.onnx", tmp_path
+    )
+    assert result is not None and result.exists()
+    assert len(attempts) == 3

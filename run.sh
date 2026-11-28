@@ -2,7 +2,7 @@
 # Launch BIRINCHI. Extra arguments are passed to main.py: daemon, status, diagnose, startup…
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$SCRIPT_DIR"
 if [ ! -x "$ROOT/.venv/bin/python" ]; then
   echo "Virtual environment missing. Run ./install.sh first." >&2
   exit 1

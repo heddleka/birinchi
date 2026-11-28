@@ -147,7 +147,10 @@ class SecurityPolicy:
             if positional > max_positional:
                 return Decision.deny(f"Too many arguments for {executable}")
             needs_path_check = executable in {"ls", "cat", "head", "tail", "wc", "du", "find", "df"}
-            if needs_path_check and not self.in_sandbox(arg):
+            # For `find`, only the first positional argument is a path; later
+            # arguments are values for -name/-type/-maxdepth.
+            path_argument = executable != "find" or positional == 1
+            if needs_path_check and path_argument and not self.in_sandbox(arg):
                 return Decision.deny(f"Argument is outside the allowed roots: {arg}")
             if executable == "find" and arg.startswith("-"):
                 return Decision.deny("Invalid find arguments")

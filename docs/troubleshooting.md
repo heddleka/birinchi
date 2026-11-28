@@ -9,6 +9,8 @@
 ## Wake phrase is not detected
 
 - Verify capture: `arecord -l` and `arecord -r 16000 -c 1 -f S16_LE -d 2 test.wav`.
+- The tiny STT model sometimes hears the name as "buren chee" or "biren chee"; these variants
+  are recognized automatically. Check the UI conversation panel for the actual transcript.
 - Increase `mic_sensitivity` (0.1–10) or reduce `wake_similarity` (default 0.72).
 - Change `audio_device` to the correct ALSA device (for example `hw:1,6` for DMIC16kHz).
 - Check that the daemon is running: `./run.sh startup status` or `./run.sh status`.

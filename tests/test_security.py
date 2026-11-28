@@ -53,8 +53,12 @@ def test_command_flags_restricted(policy):
     assert not policy.validate_command(["git", "push", "origin", "main"]).allowed
 
 
-def test_command_paths_must_be_in_sandbox(policy):
+def test_command_paths_must_be_in_sandbox(policy, tmp_path):
     assert not policy.validate_command(["cat", "/etc/passwd"]).allowed
+    # `find` has a root path followed by -name/-type values; only the root is
+    # subject to the sandbox check.
+    assert policy.validate_command(["find", str(tmp_path), "-name", "notes.txt"]).allowed
+    assert not policy.validate_command(["find", "/etc", "-name", "passwd"]).allowed
 
 
 def test_url_validation(policy):

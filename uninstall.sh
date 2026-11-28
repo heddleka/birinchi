@@ -2,7 +2,7 @@
 # Disable BIRINCHI startup and optionally remove local data / virtualenv.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$SCRIPT_DIR"
 cd "$ROOT"
 if [ -x .venv/bin/python ]; then
   .venv/bin/python main.py startup disable || true

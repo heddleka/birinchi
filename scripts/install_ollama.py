@@ -22,13 +22,26 @@ def main() -> int:
     destination.mkdir(parents=True, exist_ok=True)
     archive = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "ollama-linux-amd64.tar.zst"
     archive.parent.mkdir(parents=True, exist_ok=True)
-    if not archive.exists():
-        print(f"Downloading {URL} …")
-        with requests.get(URL, stream=True, timeout=180) as response:
-            response.raise_for_status()
-            with archive.open("wb") as handle:
-                for chunk in response.iter_content(chunk_size=1024 * 1024):
-                    handle.write(chunk)
+    for attempt in range(5):
+        offset = archive.stat().st_size if archive.exists() else 0
+        headers = {"Range": f"bytes={offset}-"} if offset else {}
+        print(f"Downloading {URL} (resuming at {offset / 1_048_576:.0f} MiB) …")
+        try:
+            with requests.get(URL, stream=True, timeout=(30, 300), headers=headers) as response:
+                response.raise_for_status()
+                # A 206 response means the server honoured the resume request;
+                # a 200 means we must start the file over.
+                mode = "ab" if offset and response.status_code == 206 else "wb"
+                with archive.open(mode) as handle:
+                    for chunk in response.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            handle.write(chunk)
+            break
+        except requests.RequestException as exc:
+            print(f"Download interrupted (attempt {attempt + 1}/5): {exc}")
+    else:
+        print("Download failed after 5 attempts. Re-run to resume.")
+        return 1
     print("Extracting Ollama …")
     decompressor = zstandard.ZstdDecompressor()
     with archive.open("rb") as handle:

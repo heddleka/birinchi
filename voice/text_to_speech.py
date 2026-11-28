@@ -52,23 +52,31 @@ class TextToSpeech:
 
     @staticmethod
     def _download_voice(key: str, url: str, cache: Path) -> Path | None:
+        """Fetch model and config independently, with retries and safe temp files."""
         target = cache / f"{key}.onnx"
         config = cache / f"{key}.onnx.json"
-        if target.exists() and config.exists() and target.stat().st_size > 1000:
-            return target
-        for suffix in ("", ".json"):
-            source = url + suffix
-            destination = target if not suffix else config
-            try:
-                with requests.get(source, stream=True, timeout=60) as response:
-                    response.raise_for_status()
-                    temp = destination.with_suffix(destination.suffix + ".part")
-                    with temp.open("wb") as handle:
-                        for chunk in response.iter_content(chunk_size=1024 * 256):
-                            if chunk:
-                                handle.write(chunk)
-                    temp.replace(destination)
-            except (requests.RequestException, OSError):
+        minimum = {target: 1000, config: 20}
+        for source, destination in ((url, target), (url + ".json", config)):
+            if destination.exists() and destination.stat().st_size >= minimum[destination]:
+                continue
+            temp = destination.with_name(destination.name + ".part")
+            for attempt in range(3):
+                temp.unlink(missing_ok=True)
+                try:
+                    with requests.get(source, stream=True, timeout=(30, 180)) as response:
+                        response.raise_for_status()
+                        with temp.open("wb") as handle:
+                            for chunk in response.iter_content(chunk_size=1024 * 256):
+                                if chunk:
+                                    handle.write(chunk)
+                    if temp.stat().st_size >= minimum[destination]:
+                        temp.replace(destination)
+                        break
+                except (requests.RequestException, OSError):
+                    continue
+                temp.unlink(missing_ok=True)
+            else:
+                temp.unlink(missing_ok=True)
                 return None
         return target
 

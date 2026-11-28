@@ -24,7 +24,9 @@
 
 `python main.py startup enable` writes a systemd **user** unit to
 `~/.config/systemd/user/birinchi.service` with `Restart=always`, then enables and starts it.
-No root access is needed. `startup disable` stops and removes the unit but keeps data.
+When an Ollama binary is present, it also creates `birinchi-ollama.service` (bound to
+`127.0.0.1:11434`) and links the assistant service to it, so both come back automatically.
+No root access is needed. `startup disable` stops and removes both units but keeps data.
 `startup enable-ui` optionally opens the full interface after graphical login via an XDG
 autostart entry. Existing unit files are backed up with a timestamp before being replaced.
 
