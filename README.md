@@ -1,5 +1,7 @@
 # BIRINCHI
 
+**O‘zbekcha qo‘llanma: [README.UZ.md](README.UZ.md)**
+
 **A free, open-source, local-first personal AI voice assistant for computer control.**
 
 BIRINCHI runs on your laptop, listens for **“Hey Birinchi”**, understands natural voice

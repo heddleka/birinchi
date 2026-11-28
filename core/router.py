@@ -39,8 +39,8 @@ def _clean_named(value: str) -> str:
 
 RULES: list[Rule] = [
     ("pause", re.compile(r"^(?:stop listening|pause listening|stop (?:the )?microphone|"
-                         r"don't listen|quit listening|eshitishni (?:to'xtat|toxtat)|"
-                         r"tinglashni to'xtat|перестань слушать)", re.I), "pause_listening", None),
+                         r"don't listen|quit listening|eshitishni (?:to['‘’]?xtat|toxtat)|"
+                         r"tinglashni to['‘’]?xtat|перестань слушать)", re.I), "pause_listening", None),
     ("resume", re.compile(r"^(?:resume|start listening|continue listening|keep listening|"
                           r"eshitishni davom ettir|продолжай слушать)", re.I), "resume_listening", None),
     ("restart_assistant", re.compile(r"^(?:restart (?:yourself|birinchi|assistant)|"
@@ -52,7 +52,7 @@ RULES: list[Rule] = [
     ("confirm", re.compile(r"^(?:yes|yeah|yep|ok|okay|confirm|do it|go ahead|proceed|"
                            r"ha|xa|tasdiqlayman|да|подтверждаю)\b", re.I), "confirm_action", None),
     ("cancel", re.compile(r"^(?:no|nope|cancel|never mind|forget it|abort|stop that|"
-                          r"yo'q|yoq|bekor qil|нет|отмена)\b", re.I), "cancel_action", None),
+                          r"yo['‘’]?q|bekor qil|нет|отмена)\b", re.I), "cancel_action", None),
     ("sleep", re.compile(r"\b(?:sleep mode|go to sleep|put (?:the )?(?:pc|computer|laptop) to sleep|"
                          r"suspend (?:the )?(?:pc|computer|laptop)?|uxlash rejimi|uyqu rejimi|"
                          r"kompyuterni uxlat|спящий режим|усыпи computer)\b", re.I), "sleep_system", None),
@@ -62,7 +62,7 @@ RULES: list[Rule] = [
      "restart_system", None),
     ("shutdown_system", re.compile(r"^shut ?down (?:the )?(?:computer|laptop|pc|system)\b|"
                                    r"^power ?off (?:the )?(?:computer|laptop|pc)?\b|"
-                                   r"kompyuterni o'chir|выключи (?:компьютер|ноутбук)", re.I),
+                                   r"kompyuterni o['‘’]?chir|выключи (?:компьютер|ноутбук)", re.I),
      "shutdown_system", None),
     ("lock", re.compile(r"\block (?:the )?screen\b|ekranni qulfla|заблокируй экран", re.I),
      "lock_screen", None),

@@ -5,18 +5,21 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
+from ..i18n import tr
+
 MAX_MESSAGES = 120
 
 
 class ConversationPanel(QWidget):
-    def __init__(self, parent=None) -> None:
+    def __init__(self, parent=None, language: str = "uz") -> None:
         super().__init__(parent)
+        self.language = language
         self.setObjectName("panel")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 12, 14, 12)
-        title = QLabel("NEURAL LINK / CONVERSATION")
-        title.setObjectName("heading")
-        layout.addWidget(title)
+        self.title = QLabel(tr("conversation", self.language))
+        self.title.setObjectName("heading")
+        layout.addWidget(self.title)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -29,7 +32,7 @@ class ConversationPanel(QWidget):
         self.scroll.setWidget(self.container)
         layout.addWidget(self.scroll)
         self._count = 0
-        self.add_message("system", "BIRINCHI online. Say 'Hey Birinchi' or type a command below.")
+        self.add_message("system", tr("welcome", self.language))
 
     def add_message(self, role: str, text: str) -> None:
         bubble = QFrame()
@@ -37,7 +40,11 @@ class ConversationPanel(QWidget):
         bubble.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)
         inner = QVBoxLayout(bubble)
         inner.setContentsMargins(10, 7, 10, 7)
-        prefix = {"user": "YOU", "assistant": "BIRINCHI", "system": "SYSTEM"}.get(role, role.upper())
+        prefix = {
+            "user": tr("role_user", self.language),
+            "assistant": "BIRINCHI",
+            "system": tr("role_system", self.language),
+        }.get(role, role.upper())
         label = QLabel(f"<b style='color:#5BC9E8;'>{prefix}</b> &nbsp; {text}")
         label.setWordWrap(True)
         label.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -50,6 +57,10 @@ class ConversationPanel(QWidget):
                 item.widget().deleteLater()
             self._count -= 1
         self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().maximum())
+
+    def set_language(self, language: str) -> None:
+        self.language = language
+        self.title.setText(tr("conversation", language))
 
     def clear(self) -> None:
         while self.messages_layout.count():

@@ -21,6 +21,7 @@ from voice.pipeline import VoicePipeline
 from .components.conversation import ConversationPanel
 from .components.dashboard import DashboardPanel
 from .components.visualizer import VoiceVisualizer
+from .i18n import tr
 from .settings_dialog import SettingsDialog
 from .theme import NEBULA_QSS
 
@@ -81,8 +82,9 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.context = context
         self.pipeline = pipeline
+        self.language = context.settings.language
         self.bridge = Bridge()
-        self.setWindowTitle(f"{APP_DISPLAY_NAME} — Personal AI Assistant")
+        self.setWindowTitle(tr("window_title", self.language))
         self.setWindowIcon(make_icon())
         self.resize(1180, 780)
         self.setStyleSheet(NEBULA_QSS)
@@ -113,18 +115,18 @@ class MainWindow(QMainWindow):
         brand_box = QVBoxLayout()
         brand = QLabel(APP_DISPLAY_NAME)
         brand.setObjectName("brand")
-        tagline = QLabel("LOCAL INTELLIGENCE · ALWAYS READY")
-        tagline.setObjectName("tagline")
+        self.tagline = QLabel(tr("tagline", self.language))
+        self.tagline.setObjectName("tagline")
         brand_box.addWidget(brand)
-        brand_box.addWidget(tagline)
+        brand_box.addWidget(self.tagline)
         header.addLayout(brand_box)
         header.addStretch(1)
-        self.status_pill = QLabel("IDLE · STANDBY")
+        self.status_pill = QLabel(tr("status_idle", self.language))
         self.status_pill.setObjectName("status_pill")
         header.addWidget(self.status_pill)
-        settings_button = QPushButton("SETTINGS")
-        settings_button.clicked.connect(self.open_settings)
-        header.addWidget(settings_button)
+        self.settings_button = QPushButton(tr("settings", self.language))
+        self.settings_button.clicked.connect(self.open_settings)
+        header.addWidget(self.settings_button)
         root.addLayout(header)
 
         middle = QHBoxLayout()
@@ -136,41 +138,41 @@ class MainWindow(QMainWindow):
         self.visualizer = VoiceVisualizer()
         visual_layout.addWidget(self.visualizer, 1)
         state_row = QHBoxLayout()
-        self.state_label = QLabel("Listening for “Hey Birinchi”")
+        self.state_label = QLabel(tr("wake_hint", self.language))
         self.state_label.setObjectName("subtle")
         self.state_label.setAlignment(Qt.AlignCenter)
         state_row.addWidget(self.state_label)
         visual_layout.addLayout(state_row)
         middle.addWidget(visual_panel, 3)
-        self.dashboard = DashboardPanel()
+        self.dashboard = DashboardPanel(language=self.language)
         middle.addWidget(self.dashboard, 2)
         root.addLayout(middle, 3)
 
-        self.conversation = ConversationPanel()
+        self.conversation = ConversationPanel(language=self.language)
         self.conversation.setMaximumHeight(240)
         root.addWidget(self.conversation, 2)
 
         input_row = QHBoxLayout()
         self.input = QLineEdit()
-        self.input.setPlaceholderText("Type a command or talk to Birinchi…")
+        self.input.setPlaceholderText(tr("input_placeholder", self.language))
         self.input.returnPressed.connect(self.send_command)
         input_row.addWidget(self.input, 1)
-        send = QPushButton("SEND")
-        send.setObjectName("primary")
-        send.clicked.connect(self.send_command)
-        input_row.addWidget(send)
-        wake = QPushButton("WAKE")
-        wake.clicked.connect(self.wake_now)
-        input_row.addWidget(wake)
-        self.pause_button = QPushButton("PAUSE")
+        self.send_button = QPushButton(tr("send", self.language))
+        self.send_button.setObjectName("primary")
+        self.send_button.clicked.connect(self.send_command)
+        input_row.addWidget(self.send_button)
+        self.wake_button = QPushButton(tr("wake", self.language))
+        self.wake_button.clicked.connect(self.wake_now)
+        input_row.addWidget(self.wake_button)
+        self.pause_button = QPushButton(tr("pause", self.language))
         self.pause_button.clicked.connect(self.toggle_pause)
         input_row.addWidget(self.pause_button)
-        self.yes_button = QPushButton("YES")
+        self.yes_button = QPushButton(tr("yes", self.language))
         self.yes_button.setObjectName("primary")
         self.yes_button.hide()
         self.yes_button.clicked.connect(lambda: self.send_command("yes"))
         input_row.addWidget(self.yes_button)
-        self.no_button = QPushButton("NO")
+        self.no_button = QPushButton(tr("no", self.language))
         self.no_button.setObjectName("danger")
         self.no_button.hide()
         self.no_button.clicked.connect(lambda: self.send_command("no"))
@@ -185,17 +187,49 @@ class MainWindow(QMainWindow):
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return
         self.tray = QSystemTrayIcon(make_icon(), self)
-        self.tray.setToolTip("BIRINCHI · Personal AI Assistant")
+        self.tray.setToolTip(tr("window_title", self.language))
         menu = QMenu()
-        menu.addAction(QAction("Show / Hide", self, triggered=self.toggle_visibility))
-        menu.addAction(QAction("Wake", self, triggered=self.wake_now))
-        menu.addAction(QAction("Settings", self, triggered=self.open_settings))
+        self.tray_show_action = QAction(tr("show_hide", self.language), self,
+                                        triggered=self.toggle_visibility)
+        self.tray_wake_action = QAction(tr("wake_label", self.language), self,
+                                        triggered=self.wake_now)
+        self.tray_settings_action = QAction(tr("settings", self.language), self,
+                                            triggered=self.open_settings)
+        self.tray_quit_action = QAction(tr("quit", self.language), self, triggered=self.close)
+        menu.addAction(self.tray_show_action)
+        menu.addAction(self.tray_wake_action)
+        menu.addAction(self.tray_settings_action)
         menu.addSeparator()
-        menu.addAction(QAction("Quit", self, triggered=self.close))
+        menu.addAction(self.tray_quit_action)
         self.tray.setContextMenu(menu)
         self.tray.activated.connect(lambda reason: self.toggle_visibility()
                                     if reason == QSystemTrayIcon.DoubleClick else None)
         self.tray.show()
+
+    def retranslate(self) -> None:
+        """Apply the current language to every visible label without a restart."""
+        lang = self.language
+        self.setWindowTitle(tr("window_title", lang))
+        self.tagline.setText(tr("tagline", lang))
+        self.settings_button.setText(tr("settings", lang))
+        self.status_pill.setText(tr("status_idle", lang))
+        self.state_label.setText(tr("wake_hint", lang))
+        self.input.setPlaceholderText(tr("input_placeholder", lang))
+        self.send_button.setText(tr("send", lang))
+        self.wake_button.setText(tr("wake", lang))
+        self.pause_button.setText(
+            tr("resume" if self.context.assistant.paused else "pause", lang))
+        self.yes_button.setText(tr("yes", lang))
+        self.no_button.setText(tr("no", lang))
+        self.dashboard.set_language(lang)
+        self.conversation.set_language(lang)
+        if hasattr(self, "tray"):
+            self.tray.setToolTip(tr("window_title", lang))
+            self.tray_show_action.setText(tr("show_hide", lang))
+            self.tray_wake_action.setText(tr("wake_label", lang))
+            self.tray_settings_action.setText(tr("settings", lang))
+            self.tray_quit_action.setText(tr("quit", lang))
+        self._refresh_status()
 
     # ---------------------------------------------------------------- actions
     def send_command(self, text: str | None = None) -> None:
@@ -213,8 +247,9 @@ class MainWindow(QMainWindow):
         self.pipeline.trigger_wake()
 
     def toggle_pause(self) -> None:
-        text = "resume listening" if self.context.assistant.paused else "stop listening"
-        self.send_command(text)
+        paused = self.context.assistant.paused
+        self.send_command(tr("cmd_resume" if paused else "cmd_pause", self.language))
+        self.pause_button.setText(tr("resume" if paused else "pause", self.language))
 
     def toggle_visibility(self) -> None:
         self.hide() if self.isVisible() else self.show()
@@ -223,8 +258,9 @@ class MainWindow(QMainWindow):
         dialog = SettingsDialog(self.context.settings, self)
         if dialog.exec():
             self.pipeline.wake.set_phrase(self.context.settings.wake_phrase)
-            self.conversation.add_message("system", "Settings saved.")
-            self._refresh_status()
+            self.language = self.context.settings.language
+            self.retranslate()
+            self.conversation.add_message("system", tr("saved", self.language))
 
     def _refresh_status(self) -> None:
         self.dashboard.update_status(self.context.status())
@@ -244,35 +280,35 @@ class MainWindow(QMainWindow):
         if topic == "state":
             state = str(payload.get("state", "idle"))
             self.visualizer.set_state(state)
-            self.status_pill.setText(state.upper() + (" · PAUSED" if self.context.assistant.paused else ""))
+            self.status_pill.setText(
+                state.upper() + (tr("paused_suffix", self.language)
+                                 if self.context.assistant.paused else ""))
             self.status_pill.setProperty("paused", self.context.assistant.paused)
             self.status_pill.setProperty("active", state in {"listening", "speaking"})
             self.status_pill.style().unpolish(self.status_pill)
             self.status_pill.style().polish(self.status_pill)
             self.dashboard.state.set_value(state.upper())
-            if state == "listening":
-                self.state_label.setText("I'm listening, sir…")
-            elif state == "thinking":
-                self.state_label.setText("Processing…")
-            elif state == "speaking":
-                self.state_label.setText("Speaking…")
-            else:
-                self.state_label.setText("Listening for “Hey Birinchi”")
+            state_key = {
+                "listening": "state_listening",
+                "thinking": "state_thinking",
+                "speaking": "state_speaking",
+            }.get(state, "state_idle")
+            self.state_label.setText(tr(state_key, self.language))
         elif topic == "transcript" and payload.get("source") == "voice":
             self.conversation.add_message("user", str(payload.get("text", "")))
         elif topic == "response":
             self.conversation.add_message("assistant", str(payload.get("text", "")))
         elif topic == "confirmation" and payload.get("required"):
-            self.conversation.add_message("system", str(payload.get("message", "Confirm?")))
+            self.conversation.add_message("system", str(payload.get("message", tr("confirm", self.language))))
             self.yes_button.show()
             self.no_button.show()
         elif topic == "confirmation" and not payload.get("required"):
             self.yes_button.hide()
             self.no_button.hide()
         elif topic == "error":
-            self.conversation.add_message("system", str(payload.get("message", "Unknown error")))
+            self.conversation.add_message("system", str(payload.get("message", tr("unknown_error", self.language))))
         elif topic == "interrupted":
-            self.state_label.setText("Interrupted by voice")
+            self.state_label.setText(tr("interrupted", self.language))
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt API
         self.pipeline.stop()

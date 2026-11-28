@@ -42,6 +42,9 @@ def test_strip_wake_phrase():
 def test_safety_rules_win():
     router = make_router()
     assert router.classify("Hey Birinchi, stop listening").tool == "pause_listening"
+    assert router.classify("eshitishni to‘xtat").tool == "pause_listening"
+    assert router.classify("eshitishni davom ettir").tool == "resume_listening"
+    assert router.classify("yo‘q").tool == "cancel_action"
     assert router.classify("Birinchi, sleep mode").tool == "sleep_system"
     assert router.classify("yes").tool == "confirm_action"
     assert router.classify("cancel").tool == "cancel_action"
