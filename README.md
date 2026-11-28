@@ -76,7 +76,7 @@ Launch:
 ```
 
 See [docs/installation.md](docs/installation.md) for Windows notes, microphone permissions,
-GPU setup and offline operation.
+GPU setup and offline operation. Publishing to GitHub: [docs/github.md](docs/github.md).
 
 ---
 

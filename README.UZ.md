@@ -90,7 +90,8 @@ interfeysda ko‘rsatiladi. Buyruqni yozib ham yuborishingiz mumkin.
 | `eshitishni to‘xtat` / `eshitishni davom ettir` | Mikrofonni pauza/davom ettirish |
 | `Birinchi, uxlash rejimi` → `ha` | Himoyalangan quvvat amalini tasdiqlash |
 
-To‘liq ro‘yxat: [docs/commands.md](docs/commands.md).
+To‘liq ro‘yxat: [docs/commands.md](docs/commands.md). GitHub’ga nashr qilish:
+[docs/github.md](docs/github.md).
 
 ## Tuzilma
 
