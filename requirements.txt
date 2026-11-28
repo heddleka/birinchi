@@ -1,0 +1,10 @@
+# BIRINCHI runtime and development dependencies (all open source)
+PySide6>=6.8,<7
+faster-whisper>=1.1,<2
+piper-tts>=1.6,<2
+psutil>=5.9
+requests>=2.31
+numpy>=1.26
+sounddevice>=0.5  # optional backend; needs system PortAudio on Linux
+pytest>=8.0        # development/test only
+zstandard>=0.22    # used only by the user-local Ollama installer script
