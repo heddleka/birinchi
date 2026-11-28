@@ -15,6 +15,9 @@
    files are denied. Preferences reject credential-like keys. Logs, audit rows and chat
    responses pass through regex redaction.
 5. **Local processing.** Microphone audio never leaves the machine and is not persisted.
+6. **Skill arguments are validated too.** Note search and coding helpers apply the same path
+   sandbox and sensitive-file deny list as the core computer tools; model-generated folder
+   arguments cannot point at SSH keys or system directories.
 
 ## Confirmation flow
 

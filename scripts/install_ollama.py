@@ -47,7 +47,10 @@ def main() -> int:
     with archive.open("rb") as handle:
         data = decompressor.stream_reader(handle).read()
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:
-        tar.extractall(destination)
+        try:
+            tar.extractall(destination, filter="data")  # Python 3.12+
+        except TypeError:  # pragma: no cover - older interpreters
+            tar.extractall(destination)
     binary = destination / "bin" / "ollama"
     binary.chmod(binary.stat().st_mode | stat.S_IXUSR)
     link = Path.home() / ".local" / "bin" / "ollama"

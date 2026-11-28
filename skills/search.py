@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from core.security import SecurityPolicy
 from core.tooling import ToolResult
 from memory import MemoryManager
 
@@ -16,14 +17,20 @@ def lookup_fact(query: str, memory: MemoryManager) -> ToolResult:
                          {"memories": [row["content"] for row in rows]})
 
 
-def search_notes(query: str, folder: str = "~/Documents/Birinchi/notes") -> ToolResult:
-    root = Path(folder).expanduser()
+def search_notes(query: str, folder: str = "~/Documents/Birinchi/notes",
+                 policy: SecurityPolicy | None = None) -> ToolResult:
+    policy = policy or SecurityPolicy()
+    if policy.is_sensitive(folder) or not policy.in_sandbox(folder):
+        return ToolResult.fail("Notes folder is outside the allowed roots")
+    root = Path(folder).expanduser().resolve()
     if not root.is_dir():
         return ToolResult.ok("No notes folder exists yet.", {"files": []})
     matches = []
     needle = query.lower()
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.suffix.lower() not in {".md", ".txt"}:
+            continue
+        if policy.is_sensitive(path) or not policy.in_sandbox(path):
             continue
         try:
             content = path.read_text(encoding="utf-8", errors="replace")
@@ -36,7 +43,8 @@ def search_notes(query: str, folder: str = "~/Documents/Birinchi/notes") -> Tool
     return ToolResult.ok(f"Found {len(matches)} note(s).", {"notes": matches})
 
 
-def register_tools(registry, memory: MemoryManager) -> None:
+def register_tools(registry, memory: MemoryManager, policy: SecurityPolicy | None = None) -> None:
+    policy = policy or SecurityPolicy()
     from core.tooling import Tool
     registry.register(Tool(
         "lookup_fact", "Search persistent user memories for a topic.",
@@ -45,7 +53,7 @@ def register_tools(registry, memory: MemoryManager) -> None:
     ))
     registry.register(Tool(
         "search_notes", "Search local markdown and text notes.",
-        search_notes,
+        lambda query, folder="~/Documents/Birinchi/notes": search_notes(query, folder, policy),
         {"query": {"type": "string", "description": "Text to find"},
          "folder": {"type": "string", "description": "Notes folder", "default": "~/Documents/Birinchi/notes"}},
     ))

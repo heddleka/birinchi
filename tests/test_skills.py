@@ -19,7 +19,9 @@ def test_notes_are_written_locally(tmp_path, monkeypatch):
     monkeypatch.setattr(productivity, "NOTES_FOLDER", tmp_path / "notes")
     result = productivity.add_note("Remember the meeting", "Meeting")
     assert result.success and (tmp_path / "notes").iterdir()
-    assert "Remember the meeting" in search.search_notes("meeting", str(tmp_path / "notes")).data["notes"][0]["excerpt"]
+    result = search.search_notes("meeting", str(tmp_path / "notes"), SecurityPolicy([tmp_path]))
+    assert "Remember the meeting" in result.data["notes"][0]["excerpt"]
+    assert not search.search_notes("meeting", "/etc", SecurityPolicy([tmp_path])).success
 
 
 def test_todo_lifecycle(tmp_path):
@@ -50,7 +52,7 @@ def test_skills_register_tools(tmp_path):
     registry = ToolRegistry()
     memory = MemoryManager(tmp_path / "memory.sqlite3")
     policy = SecurityPolicy([tmp_path])
-    search.register_tools(registry, memory)
+    search.register_tools(registry, memory, policy)
     productivity.register_tools(registry, memory)
     coding.register_tools(registry, policy)
     assert {"lookup_fact", "add_note", "add_todo", "git_status"} <= set(registry.names)

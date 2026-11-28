@@ -69,7 +69,7 @@ Launch:
 ```bash
 ./run.sh              # desktop interface
 ./run.sh daemon       # headless background listener
-./run.sh startup enable   # start automatically after login (systemd --user)
+./run.sh startup enable   # start assistant + local Ollama automatically after login
 ./run.sh diagnose     # environment checks
 ```
 

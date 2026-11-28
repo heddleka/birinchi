@@ -12,7 +12,7 @@ from core.tooling import ToolResult
 
 def git_status(path: str = ".", policy: SecurityPolicy | None = None) -> ToolResult:
     policy = policy or SecurityPolicy()
-    if not policy.in_sandbox(path):
+    if policy.is_sensitive(path) or not policy.in_sandbox(path):
         return ToolResult.fail("Path is outside the allowed roots")
     if not shutil.which("git"):
         return ToolResult.fail("git is not installed")
@@ -30,12 +30,14 @@ def git_status(path: str = ".", policy: SecurityPolicy | None = None) -> ToolRes
 def find_python_files(path: str = ".", policy: SecurityPolicy | None = None,
                       limit: int = 30) -> ToolResult:
     policy = policy or SecurityPolicy()
-    if not policy.in_sandbox(path):
+    if policy.is_sensitive(path) or not policy.in_sandbox(path):
         return ToolResult.fail("Path is outside the allowed roots")
     folder = Path(path).expanduser().resolve()
     found = []
     for item in folder.rglob("*.py"):
-        if any(part in {".venv", "__pycache__", ".git", "node_modules"} for part in item.parts):
+        if policy.is_sensitive(item) or any(
+            part in {".venv", "__pycache__", ".git", "node_modules"} for part in item.parts
+        ):
             continue
         found.append(str(item))
         if len(found) >= limit:

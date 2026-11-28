@@ -56,7 +56,7 @@ def create_context(settings: Settings | None = None) -> AppContext:
     browser.register_tools(registry)
     system.register_tools(registry)
     terminal.register_tools(registry, policy)
-    search.register_tools(registry, memory)
+    search.register_tools(registry, memory, policy)
     productivity.register_tools(registry, memory)
     coding.register_tools(registry, policy)
 
