@@ -40,8 +40,8 @@ conversation history in SQLite, and never requires a paid API.
 Tested on Ubuntu 26.04 with Python 3.12 (uv-managed), i5-13420H, 16 GB RAM.
 
 ```bash
-git clone https://github.com/<your-user>/birinchi-ai.git
-cd birinchi-ai
+git clone https://github.com/heddleka/birinchi.git
+cd birinchi
 ./install.sh
 ```
 
